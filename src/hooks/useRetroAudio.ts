@@ -6,16 +6,21 @@ interface RetroAudioOptions {
   volume: number; // 0..100
   sfxEnabled: boolean;
   muted: boolean;
+  /** Disables analog RF static hiss and CRT flyback whine on modern digital TVs (e.g. 2020s Samsung QLED) */
+  digitalEra?: boolean;
 }
 
 /**
- * Procedural Web Audio synthesizer for authentic CRT & TV sounds:
- * - Filtered white-noise static loop (scales with TV volume)
- * - Mechanical power relay click + CRT high-voltage flyback whine
- * - Remote tactile micro-switch click
- * - Time-warp analog synth sweep when switching eras
+ * Procedural Web Audio synthesizer for authentic TV sounds:
+ * - Analog eras: RF static noise loop + CRT relay thump & flyback whine
+ * - Modern digital era (2020s): zero static hiss, soft modern UI click/chime
  */
-export function useRetroAudio({ volume, sfxEnabled, muted }: RetroAudioOptions) {
+export function useRetroAudio({
+  volume,
+  sfxEnabled,
+  muted,
+  digitalEra = false,
+}: RetroAudioOptions) {
   const ctxRef = useRef<AudioContext | null>(null);
   const staticGainRef = useRef<GainNode | null>(null);
   const staticSourceRef = useRef<AudioBufferSourceNode | null>(null);
@@ -45,16 +50,23 @@ export function useRetroAudio({ volume, sfxEnabled, muted }: RetroAudioOptions) 
     [muted, sfxEnabled, volume]
   );
 
-  // Sync static gain when volume/mute/sfx changes
+  // Sync static gain when volume/mute/sfx/digitalEra changes (immediately silence static on 2020s)
   useEffect(() => {
     const ctx = ctxRef.current;
     const gain = staticGainRef.current;
     if (!ctx || !gain) return;
+    if (digitalEra) {
+      staticActiveRef.current = false;
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      return;
+    }
     const target = staticActiveRef.current ? effectiveGain(0.16) : 0;
     gain.gain.setTargetAtTime(target, ctx.currentTime, 0.04);
-  }, [effectiveGain]);
+  }, [effectiveGain, digitalEra]);
 
   const startStatic = useCallback(() => {
+    // Modern 2020s Samsung QLED has zero analog RF static/shuttling noise
+    if (digitalEra) return;
     const ctx = ensureContext();
     if (!ctx) return;
 
@@ -97,7 +109,7 @@ export function useRetroAudio({ volume, sfxEnabled, muted }: RetroAudioOptions) 
     if (gain) {
       gain.gain.setTargetAtTime(effectiveGain(0.16), ctx.currentTime, 0.03);
     }
-  }, [effectiveGain, ensureContext]);
+  }, [digitalEra, effectiveGain, ensureContext]);
 
   const stopStatic = useCallback(() => {
     staticActiveRef.current = false;
@@ -137,6 +149,26 @@ export function useRetroAudio({ volume, sfxEnabled, muted }: RetroAudioOptions) 
     if (!ctx) return;
     const now = ctx.currentTime;
 
+    // Modern 2020s QLED: clean subtle two-note digital chime instead of CRT relay + flyback whine
+    if (digitalEra) {
+      const notes = [523.25, 659.25];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const t = now + idx * 0.09;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(g * 0.25, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+      return;
+    }
+
     // 1. Heavy mechanical relay thump
     const thump = ctx.createOscillator();
     const thumpGain = ctx.createGain();
@@ -163,7 +195,7 @@ export function useRetroAudio({ volume, sfxEnabled, muted }: RetroAudioOptions) 
     whineGain.connect(ctx.destination);
     whine.start(now + 0.03);
     whine.stop(now + 0.4);
-  }, [effectiveGain, ensureContext]);
+  }, [digitalEra, effectiveGain, ensureContext]);
 
   const playPowerOff = useCallback(() => {
     const g = effectiveGain(0.24);

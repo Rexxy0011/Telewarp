@@ -152,7 +152,12 @@ export function RetroTvStudio() {
   const consecutiveErrorsRef = useRef(0);
   const deepLinkPendingRef = useRef<string | null>(null);
 
-  const audio = useRetroAudio({ volume, sfxEnabled, muted });
+  const audio = useRetroAudio({
+    volume,
+    sfxEnabled,
+    muted,
+    digitalEra: era === "2020s",
+  });
 
   const flashToast = useCallback((msg: string) => {
     setToastMessage(msg);

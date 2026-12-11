@@ -145,11 +145,18 @@ export function TvHardwareFrame({
         ? "rgba(215, 232, 255, 0.28)"
         : cfg.glowPalette[glowIndex % cfg.glowPalette.length];
 
+  // 2020s Samsung QLED cuts cleanly through pure black instead of analog RF snow (unless user turns SNOW up)
   const staticOpacity = !poweredOn
     ? 0
-    : noSignal || isTuning
-      ? 1
-      : Math.min(0.24, noiseLevel * 0.045);
+    : noSignal
+      ? era === "2020s" && noiseLevel === 0
+        ? 0
+        : 1
+      : isTuning
+        ? era === "2020s" && noiseLevel === 0
+          ? 0
+          : 1
+        : Math.min(0.24, noiseLevel * 0.045);
 
   const showScanlines = cfg.hasScanlines || noiseLevel >= 2;
   const catMeta = currentClip ? CATEGORY_MAP[currentClip.category] : null;
