@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CATEGORY_MAP, ERAS } from "@/lib/eras";
 import type { ChannelClip, EraId } from "@/lib/types";
 import { NinetiesPlaidBadge } from "./EraTvTile";
+import { PointingHand } from "./PointingHand";
 import { StaticCanvas } from "./StaticCanvas";
 
 interface HardwareHotspotProps {
@@ -401,6 +402,13 @@ export function TvHardwareFrame({
               accentClass="hover:bg-white/25 hover:ring-1 hover:ring-[#43ff2a]/90"
               style={{ left: "36.1%", top: "87.8%", width: "4.3%", height: "3.0%" }}
             />
+            {/* Animated pointing hand aimed right at the 90s CRT power button while powered off */}
+            {!poweredOn && (
+              <PointingHand
+                className="absolute z-50 -translate-x-1/2"
+                style={{ left: "38.2%", top: "91.0%" }}
+              />
+            )}
             {/* Photographed 90s Volume Down */}
             <HardwareHotspot
               label="VOLUME −"
@@ -481,6 +489,13 @@ export function TvHardwareFrame({
               accentClass="hover:bg-cyan-300/30 hover:ring-1 hover:ring-cyan-300/90"
               style={{ left: "15.6%", top: "78.6%", width: "3.1%", height: "2.4%" }}
             />
+            {/* Animated pointing hand aimed right at the 2000s WEGA power button while powered off */}
+            {!poweredOn && (
+              <PointingHand
+                className="absolute z-50 -translate-x-1/2"
+                style={{ left: "17.1%", top: "81.2%" }}
+              />
+            )}
             {/* Photographed 2000s Right Chin Button -> Channel Up */}
             <HardwareHotspot
               label="NEXT CHANNEL"

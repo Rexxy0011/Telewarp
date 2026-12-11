@@ -1,6 +1,7 @@
 "use client";
 
 import type { EraId } from "@/lib/types";
+import { PointingHand } from "./PointingHand";
 
 interface RemoteControlProps {
   era: EraId;
@@ -134,28 +135,35 @@ export function RemoteControl({
 
       {/* Top Row: Power (Left) & Mute (Right) */}
       <div className="mb-3 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onPower}
-          {...hintProps(poweredOn ? "POWER TV OFF [SPACE]" : "POWER TV ON [SPACE]")}
-          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border py-1.5 transition active:translate-y-[1px] ${
-            poweredOn
-              ? "border-emerald-700 bg-gradient-to-b from-[#1a4728] to-[#0f2c18] text-[#43ff2a] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_0_#07170c]"
-              : "border-red-900 bg-gradient-to-b from-[#991b1b] to-[#6b1111] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_#380909]"
-          }`}
-          title="Power On / Off (Space)"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5 fill-none stroke-current"
-            strokeWidth={2.5}
-            strokeLinecap="round"
+        <div className="relative flex-1">
+          <button
+            type="button"
+            onClick={onPower}
+            {...hintProps(poweredOn ? "POWER TV OFF [SPACE]" : "POWER TV ON [SPACE]")}
+            className={`flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border py-1.5 transition active:translate-y-[1px] ${
+              poweredOn
+                ? "border-emerald-700 bg-gradient-to-b from-[#1a4728] to-[#0f2c18] text-[#43ff2a] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_0_#07170c]"
+                : "border-red-900 bg-gradient-to-b from-[#991b1b] to-[#6b1111] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_2px_0_#380909]"
+            }`}
+            title="Power On / Off (Space)"
           >
-            <path d="M12 2v10" />
-            <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
-          </svg>
-          <span className="font-tech text-[10px] tracking-[0.18em]">POWER</span>
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-3.5 w-3.5 fill-none stroke-current"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+            >
+              <path d="M12 2v10" />
+              <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+            </svg>
+            <span className="font-tech text-[10px] tracking-[0.18em]">POWER</span>
+          </button>
+
+          {/* For modern flat/QLED TVs (2010s & 2020s) without physical front buttons, point at the remote POWER button */}
+          {!poweredOn && (era === "2010s" || era === "2020s") && (
+            <PointingHand className="absolute top-full left-1/2 z-40 mt-0.5 -translate-x-1/2" />
+          )}
+        </div>
 
         <button
           type="button"
