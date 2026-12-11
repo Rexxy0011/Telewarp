@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="chassis" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3f434d" />
+      <stop offset="100%" stop-color="#17191e" />
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#052e16" />
+      <stop offset="55%" stop-color="#064e3b" />
+      <stop offset="100%" stop-color="#0c192c" />
+    </linearGradient>
+    <linearGradient id="warp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#43ff2a" />
+      <stop offset="55%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#c084fc" />
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle rabbit-ear antennas -->
+  <line x1="25" y1="15" x2="17" y2="5" stroke="#9ca3af" stroke-width="3" stroke-linecap="round" />
+  <line x1="39" y1="15" x2="47" y2="5" stroke="#9ca3af" stroke-width="3" stroke-linecap="round" />
+  <circle cx="17" cy="5" r="2.2" fill="#e4e4e7" />
+  <circle cx="47" cy="5" r="2.2" fill="#e4e4e7" />
+
+  <!-- TV Cabinet -->
+  <rect x="4" y="13" width="56" height="42" rx="10" fill="url(#chassis)" stroke="#a1a1aa" stroke-width="2" />
+
+  <!-- Recessed CRT Screen -->
+  <rect x="10" y="19" width="44" height="27" rx="5.5" fill="url(#screen)" stroke="#090a0d" stroke-width="2.5" />
+
+  <!-- Subtle CRT scanlines -->
+  <line x1="12" y1="25" x2="52" y2="25" stroke="#000000" stroke-opacity="0.25" stroke-width="1" />
+  <line x1="12" y1="31" x2="52" y2="31" stroke="#000000" stroke-opacity="0.25" stroke-width="1" />
+  <line x1="12" y1="37" x2="52" y2="37" stroke="#000000" stroke-opacity="0.25" stroke-width="1" />
+
+  <!-- Glowing TeleWarp signal wave -->
+  <path
+    d="M15 34 L22 34 L26 24 L32 41 L38 26 L42 34 L49 34"
+    fill="none"
+    stroke="url(#warp)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Power LED + Stand -->
+  <circle cx="51" cy="50" r="2.4" fill="#43ff2a" />
+  <rect x="18" y="55" width="28" height="4" rx="2" fill="#27272a" />
+</svg>

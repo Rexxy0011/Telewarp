@@ -1,12 +1,14 @@
 {
-  "name": "retro-tv",
+  "name": "telewarp",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync-catalog": "node scripts/sync-catalog.mjs",
+    "prune-catalog": "node scripts/sync-catalog.mjs --prune"
   },
   "dependencies": {
     "next": "16.5.1",
