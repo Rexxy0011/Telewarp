@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TeleWarp
 
-## Getting Started
+Channel surf through **1990s, 2000s, 2010s, and 2020s** television in one tab — with real era hardware frames, sculpted remotes, analog CRT static, procedural Web Audio SFX, and **49,500+ broadcasts** across 12 categories.
 
-First, run the development server:
+## Features
+
+- **4 Era TVs in One Tab:** Switch instantly between a 1990s Trinitron CRT (`/90s`), 2000s Sony WEGA (`/2000s`), 2010s piano-black Bravia HDTV (`/2010s`), and 2020s Samsung Neo QLED (`/2020s`) — or turn on **Surf All Eras**.
+- **Interactive Bezel Buttons & Sculpted Remotes:** Click the actual physical buttons on the TV bezels (with instant hover tooltips) or use the era-matched remote and keyboard shortcuts (`Space`, `↑/↓`, `+/-`, `0–9`, `N`, `G`, `L`, `I`, `F`, `H`).
+- **Category-Shuffled Live Broadcasts:** 12 categories (`Music`, `Cartoons`, `Commercials`, `Trailers`, `TV Shows`, `Comedy`, `Gaming`, `Tech`, `Sci-Fi`, `Sports`, `News & Sci`, `Culture`) with 1,000+ shows per category per era.
+- **Warm Golden-Hour Studio & Dark Cinema Room:** Press `L` anytime to toggle lighting.
+
+## Run Locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Sync / Maintain Catalog
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run sync-catalog              # Populate or expand per-decade JSON catalogs
+npm run prune-catalog             # Prune unavailable broadcasts
+```
