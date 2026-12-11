@@ -104,6 +104,11 @@ export function useYouTubePlayer({
     poweredOnRef.current = poweredOn;
   }, [poweredOn]);
 
+  // Strict video-ID lock so stale PLAYING/PAUSED events from a previous era or channel are always ignored
+  const activeVideoIdRef = useRef<string | null>(null);
+  const isPlaylistActiveRef = useRef(false);
+  const isSwitchingRef = useRef(false);
+
   // Keep latest callbacks in refs so YT.Player never re-instantiates
   const callbacksRef = useRef({ onPlaying, onEnded, onError, onBuffering });
   useEffect(() => {
@@ -169,18 +174,32 @@ export function useYouTubePlayer({
 
             if (event.data === YTState.PLAYING) {
               const data = event.target.getVideoData?.() || {};
+              const vid = data.video_id || "";
+              // Reject stale PLAYING events from a previous era/channel or uninitialized frames
+              if (!isPlaylistActiveRef.current) {
+                if (!activeVideoIdRef.current || !vid || vid !== activeVideoIdRef.current) {
+                  return;
+                }
+              }
+              isSwitchingRef.current = false;
               const duration = event.target.getDuration?.() || 0;
               callbacksRef.current.onPlaying({
-                videoId: data.video_id || "",
+                videoId: vid,
                 title: data.title || "",
                 duration,
               });
             } else if (event.data === YTState.PAUSED) {
-              // Broadcast TV never pauses: immediately resume playback so no || pause icon ever appears
-              if (poweredOnRef.current) {
+              // Broadcast TV never pauses, EXCEPT never resurrect an old video mid-switch or while stopped
+              const data = event.target.getVideoData?.() || {};
+              const vid = data.video_id || "";
+              const matchesExpected =
+                isPlaylistActiveRef.current ||
+                (Boolean(activeVideoIdRef.current) && vid === activeVideoIdRef.current);
+
+              if (poweredOnRef.current && !isSwitchingRef.current && matchesExpected) {
                 callbacksRef.current.onBuffering();
                 window.setTimeout(() => {
-                  if (poweredOnRef.current) {
+                  if (poweredOnRef.current && !isSwitchingRef.current) {
                     try {
                       event.target.playVideo();
                     } catch {
@@ -240,6 +259,9 @@ export function useYouTubePlayer({
   const loadVideo = useCallback((videoId: string, startSeconds = 0) => {
     const p = playerRef.current;
     if (!p) return;
+    isPlaylistActiveRef.current = false;
+    activeVideoIdRef.current = videoId;
+    isSwitchingRef.current = true;
     try {
       p.loadVideoById({ videoId, startSeconds: Math.max(0, Math.floor(startSeconds)) });
     } catch {
@@ -250,6 +272,9 @@ export function useYouTubePlayer({
   const loadPlaylist = useCallback((listId: string) => {
     const p = playerRef.current;
     if (!p) return;
+    isPlaylistActiveRef.current = true;
+    activeVideoIdRef.current = null;
+    isSwitchingRef.current = true;
     try {
       p.loadPlaylist({ list: listId, listType: "playlist", index: 0, startSeconds: 0 });
     } catch {
@@ -258,6 +283,9 @@ export function useYouTubePlayer({
   }, []);
 
   const stop = useCallback(() => {
+    isPlaylistActiveRef.current = false;
+    activeVideoIdRef.current = null;
+    isSwitchingRef.current = true;
     try {
       playerRef.current?.stopVideo();
     } catch {

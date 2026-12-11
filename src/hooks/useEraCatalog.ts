@@ -14,11 +14,15 @@ interface EraJsonPayload {
 
 // Module-level cache & in-flight deduplication (React 19 Strict Mode safe)
 const resolvedEraCache = new Map<EraId, ChannelClip[]>();
+const settledEraSet = new Set<EraId>();
 const inFlightEraPromises = new Map<EraId, Promise<ChannelClip[] | null>>();
 
 function fetchEraClips(eraId: EraId): Promise<ChannelClip[] | null> {
   const cached = resolvedEraCache.get(eraId);
-  if (cached) return Promise.resolve(cached);
+  if (cached) {
+    settledEraSet.add(eraId);
+    return Promise.resolve(cached);
+  }
 
   const existing = inFlightEraPromises.get(eraId);
   if (existing) return existing;
@@ -34,6 +38,7 @@ function fetchEraClips(eraId: EraId): Promise<ChannelClip[] | null> {
     })
     .catch(() => null)
     .finally(() => {
+      settledEraSet.add(eraId);
       inFlightEraPromises.delete(eraId);
     });
 
@@ -54,16 +59,28 @@ export function useEraCatalog(era: EraId, allErasMode: boolean) {
     "2020s": resolvedEraCache.get("2020s") ?? STARTER_CATALOG.filter((c) => c.era === "2020s"),
   }));
 
+  const [settledEras, setSettledEras] = useState<Set<EraId>>(
+    () => new Set(settledEraSet)
+  );
+
   useEffect(() => {
     let active = true;
     const targets: EraId[] = allErasMode ? ERA_ORDER : [era];
 
     for (const targetEra of targets) {
       fetchEraClips(targetEra).then((loaded) => {
-        if (!active || !loaded) return;
-        setByEra((prev) => {
-          if (prev[targetEra] === loaded) return prev;
-          return { ...prev, [targetEra]: loaded };
+        if (!active) return;
+        if (loaded) {
+          setByEra((prev) => {
+            if (prev[targetEra] === loaded) return prev;
+            return { ...prev, [targetEra]: loaded };
+          });
+        }
+        setSettledEras((prev) => {
+          if (prev.has(targetEra)) return prev;
+          const next = new Set(prev);
+          next.add(targetEra);
+          return next;
         });
       });
     }
@@ -74,14 +91,22 @@ export function useEraCatalog(era: EraId, allErasMode: boolean) {
       for (const otherEra of ERA_ORDER) {
         if (resolvedEraCache.has(otherEra)) continue;
         fetchEraClips(otherEra).then((loaded) => {
-          if (!active || !loaded) return;
-          setByEra((prev) => {
-            if (prev[otherEra] === loaded) return prev;
-            return { ...prev, [otherEra]: loaded };
+          if (!active) return;
+          if (loaded) {
+            setByEra((prev) => {
+              if (prev[otherEra] === loaded) return prev;
+              return { ...prev, [otherEra]: loaded };
+            });
+          }
+          setSettledEras((prev) => {
+            if (prev.has(otherEra)) return prev;
+            const next = new Set(prev);
+            next.add(otherEra);
+            return next;
           });
         });
       }
-    }, 800);
+    }, 400);
 
     return () => {
       active = false;
@@ -96,5 +121,9 @@ export function useEraCatalog(era: EraId, allErasMode: boolean) {
     return ERA_ORDER.flatMap((id) => byEra[id] ?? []);
   }, [allErasMode, byEra, era]);
 
-  return clips;
+  const isEraReady = allErasMode
+    ? ERA_ORDER.every((id) => settledEras.has(id))
+    : settledEras.has(era);
+
+  return { clips, isEraReady };
 }

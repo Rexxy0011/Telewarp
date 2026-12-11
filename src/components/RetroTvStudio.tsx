@@ -111,17 +111,6 @@ export function RetroTvStudio() {
   const [warmRoom, setWarmRoom] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
 
-  // Sync browser Back/Forward navigation with era state
-  useEffect(() => {
-    const onPopState = () => {
-      const next = getEraFromPath(window.location.pathname);
-      setEra(next);
-      setNoiseLevel(ERAS[next].defaultNoiseLevel);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
   // Filters & Channel State
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(
     () => new Set(ALL_CATEGORY_IDS)
@@ -185,7 +174,7 @@ export function RetroTvStudio() {
     }, 2200);
   }, []);
 
-  const eraClips = useEraCatalog(era, allErasMode);
+  const { clips: eraClips, isEraReady } = useEraCatalog(era, allErasMode);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryId, number> = {
@@ -270,11 +259,10 @@ export function RetroTvStudio() {
     muted,
     poweredOn,
     onPlaying: ({ videoId, title, duration }) => {
-      // Strictly ignore late PLAYING callbacks from a previous era or channel video
+      // Strictly ignore late or unverified PLAYING callbacks from a previous era or channel
       if (
         expectedVideoIdRef.current &&
-        videoId &&
-        videoId !== expectedVideoIdRef.current
+        (!videoId || videoId !== expectedVideoIdRef.current)
       ) {
         return;
       }
@@ -293,17 +281,19 @@ export function RetroTvStudio() {
         }
       }
 
-      // Hold the blank/static veil briefly after playback starts so no player startup overlay or old frame flashes
+      // Hold the blackout/static veil briefly after playback starts so no player startup overlay or old frame flashes
       if (playRevealTimerRef.current) {
         window.clearTimeout(playRevealTimerRef.current);
       }
       if (tuningSafetyTimerRef.current) {
         window.clearTimeout(tuningSafetyTimerRef.current);
       }
+      const lockedId = expectedVideoIdRef.current;
       playRevealTimerRef.current = window.setTimeout(() => {
+        if (lockedId && expectedVideoIdRef.current !== lockedId) return;
         setIsTuning(false);
         audio.stopStatic();
-      }, 950);
+      }, 900);
     },
     onBuffering: () => {
       // Cover any buffering or interrupted pause frame with analog snow instead of a || icon
@@ -369,12 +359,19 @@ export function RetroTvStudio() {
       if (tuningSafetyTimerRef.current) {
         window.clearTimeout(tuningSafetyTimerRef.current);
       }
+      // If a clip fails to verify playback within 4.8s, never unveil a stale frame: skip cleanly to the next channel
+      const timedVideoId = clip.videoId;
       tuningSafetyTimerRef.current = window.setTimeout(() => {
-        setIsTuning(false);
-        audio.stopStatic();
-      }, 3600);
+        if (expectedVideoIdRef.current !== timedVideoId) return;
+        if (filteredChannels.length > 1) {
+          advanceChannelRef.current(1);
+        } else {
+          setIsTuning(false);
+          audio.stopStatic();
+        }
+      }, 4800);
     },
-    [yt, audio, flashChannelOsd, getBroadcastStartSeconds]
+    [yt, audio, flashChannelOsd, getBroadcastStartSeconds, filteredChannels.length]
   );
 
   // Synchronously blank & stop previous broadcast before switching channel/era so old visuals never bleed
@@ -389,6 +386,20 @@ export function RetroTvStudio() {
     setIsTuning(true);
     yt.stop();
   }, [yt]);
+
+  // Sync browser Back/Forward navigation with era state
+  useEffect(() => {
+    const onPopState = () => {
+      const next = getEraFromPath(window.location.pathname);
+      blankForTransition();
+      setEra(next);
+      setAllErasMode(false);
+      setChannelIndex(0);
+      setNoiseLevel(ERAS[next].defaultNoiseLevel);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [blankForTransition]);
 
   const changeChannel = useCallback(
     (delta: number) => {
@@ -498,13 +509,19 @@ export function RetroTvStudio() {
       return () => window.clearTimeout(tStart);
     }
 
+    if (!isEraReady && !customVideoClip) return;
+
     if (currentClip) {
+      // Extra guard: never tune a clip belonging to a different era when locked to a single decade
+      if (!allErasMode && !customVideoClip && currentClip.era !== era) {
+        return;
+      }
       const fromDeepLink = deepLinkPendingRef.current === currentClip.videoId;
       if (fromDeepLink) deepLinkPendingRef.current = null;
       tuneToClip(currentClip, fromDeepLink);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [poweredOn, noSignal, customPlaylistId, currentClip?.id, yt.isReady]);
+  }, [poweredOn, noSignal, customPlaylistId, currentClip?.id, yt.isReady, isEraReady, era, allErasMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

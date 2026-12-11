@@ -222,20 +222,34 @@ export function TvHardwareFrame({
             {/*
               Strong 146% overscan centered inside the screen clip mask so player title bars,
               pause/play glyphs, bottom toolbars, and corner watermarks are 100% outside the TV bezel.
+              CRITICAL: Snap to hidden with duration-0 (never fade out!) so old era frames can NEVER bleed
+              into the next TV while tuning. Only fade IN once the verified new video is playing.
             */}
             <div
-              className={`pointer-events-none absolute top-1/2 left-1/2 h-[146%] w-[146%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-500 ${
-                poweredOn && !noSignal && !isTuning ? "opacity-100" : "opacity-0"
+              className={`pointer-events-none absolute top-1/2 left-1/2 h-[146%] w-[146%] -translate-x-1/2 -translate-y-1/2 ${
+                poweredOn && !noSignal && !isTuning
+                  ? "visible opacity-100 transition-opacity duration-300"
+                  : "invisible opacity-0 transition-none"
               }`}
             >
               <div ref={playerContainerRef} className="h-full w-full" />
             </div>
 
+            {/* Instant Opaque Blackout Curtain while tuning/off (guarantees zero frame bleed on 2020s QLED) */}
+            {(!poweredOn || noSignal || isTuning) && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[5] bg-[#040507]"
+              />
+            )}
+
             {/* Procedural Analog Snow / Static Veil (covers buffering, tuning, or paused states) */}
-            <StaticCanvas
-              opacity={staticOpacity}
-              tuning={isTuning || noSignal}
-            />
+            <div className="pointer-events-none absolute inset-0 z-[6]">
+              <StaticCanvas
+                opacity={staticOpacity}
+                tuning={isTuning || noSignal}
+              />
+            </div>
 
             {/* RGB Phosphor Aperture Grille & Scanlines */}
             {showScanlines && poweredOn && (
