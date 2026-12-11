@@ -149,6 +149,7 @@ export function RetroTvStudio() {
   const tuningSafetyTimerRef = useRef<number | null>(null);
   const playRevealTimerRef = useRef<number | null>(null);
   const preEndGuardRef = useRef(false);
+  const expectedVideoIdRef = useRef<string | null>(null);
   const consecutiveErrorsRef = useRef(0);
   const deepLinkPendingRef = useRef<string | null>(null);
 
@@ -268,7 +269,16 @@ export function RetroTvStudio() {
     volume,
     muted,
     poweredOn,
-    onPlaying: ({ title, duration }) => {
+    onPlaying: ({ videoId, title, duration }) => {
+      // Strictly ignore late PLAYING callbacks from a previous era or channel video
+      if (
+        expectedVideoIdRef.current &&
+        videoId &&
+        videoId !== expectedVideoIdRef.current
+      ) {
+        return;
+      }
+
       consecutiveErrorsRef.current = 0;
       preEndGuardRef.current = false;
 
@@ -283,7 +293,7 @@ export function RetroTvStudio() {
         }
       }
 
-      // Hold the static veil briefly after playback starts so no player startup overlay or spinner flashes
+      // Hold the blank/static veil briefly after playback starts so no player startup overlay or old frame flashes
       if (playRevealTimerRef.current) {
         window.clearTimeout(playRevealTimerRef.current);
       }
@@ -336,6 +346,7 @@ export function RetroTvStudio() {
     (clip: ChannelClip, forceStartZero = false) => {
       if (!yt.isReady) return;
       preEndGuardRef.current = false;
+      expectedVideoIdRef.current = clip.videoId;
       audio.startStatic();
 
       if (playRevealTimerRef.current) {
@@ -366,6 +377,19 @@ export function RetroTvStudio() {
     [yt, audio, flashChannelOsd, getBroadcastStartSeconds]
   );
 
+  // Synchronously blank & stop previous broadcast before switching channel/era so old visuals never bleed
+  const blankForTransition = useCallback(() => {
+    if (playRevealTimerRef.current) {
+      window.clearTimeout(playRevealTimerRef.current);
+    }
+    if (tuningSafetyTimerRef.current) {
+      window.clearTimeout(tuningSafetyTimerRef.current);
+    }
+    expectedVideoIdRef.current = null;
+    setIsTuning(true);
+    yt.stop();
+  }, [yt]);
+
   const changeChannel = useCallback(
     (delta: number) => {
       if (!poweredOn) {
@@ -388,6 +412,7 @@ export function RetroTvStudio() {
       }
 
       if (filteredChannels.length === 0) return;
+      blankForTransition();
       setChannelIndex((prev) => {
         const len = filteredChannels.length;
         return (((prev + delta) % len) + len) % len;
@@ -401,6 +426,7 @@ export function RetroTvStudio() {
       filteredChannels.length,
       flashChannelOsd,
       flashToast,
+      blankForTransition,
       yt,
     ]
   );
@@ -512,6 +538,7 @@ export function RetroTvStudio() {
         setShuffleSeed(randomSeed());
         setChannelIndex(0);
       }
+      setIsTuning(true);
       setPoweredOn(true);
       setPowerPhase("turning-on");
       setStatusHint(`${eraConfig.label} ON AIR`);
@@ -519,6 +546,8 @@ export function RetroTvStudio() {
     } else {
       audio.playPowerOff();
       audio.stopStatic();
+      expectedVideoIdRef.current = null;
+      yt.stop();
       if (playRevealTimerRef.current) {
         window.clearTimeout(playRevealTimerRef.current);
       }
@@ -533,16 +562,20 @@ export function RetroTvStudio() {
         }
       }, 240);
     }
-  }, [poweredOn, audio, eraConfig.label, shuffleMode]);
+  }, [poweredOn, audio, eraConfig.label, shuffleMode, yt]);
 
   const handleSelectEra = useCallback(
     (nextEra: EraId) => {
       if (nextEra === era && !allErasMode && !customPlaylistId) return;
+      // Immediately blank and stop the old era's broadcast so zero old frames ever appear on the new TV
+      blankForTransition();
+      audio.stopStatic();
       audio.playWarp();
       setEra(nextEra);
       setAllErasMode(false);
       setCustomPlaylistId(null);
       setCustomVideoClip(null);
+      setLiveTitle("");
       setShuffleSeed(randomSeed());
       setChannelIndex(0);
       setNoiseLevel(ERAS[nextEra].defaultNoiseLevel);
@@ -552,10 +585,11 @@ export function RetroTvStudio() {
       }
       flashToast(`${ERAS[nextEra].label} • ${ERAS[nextEra].badgeTitle}`);
     },
-    [era, allErasMode, customPlaylistId, audio, flashToast]
+    [era, allErasMode, customPlaylistId, blankForTransition, audio, flashToast]
   );
 
   const handleToggleAllEras = useCallback(() => {
+    blankForTransition();
     audio.playWarp();
     setCustomPlaylistId(null);
     setCustomVideoClip(null);
@@ -566,7 +600,7 @@ export function RetroTvStudio() {
       return next;
     });
     setChannelIndex(0);
-  }, [audio, eraConfig.label, flashToast]);
+  }, [blankForTransition, audio, eraConfig.label, flashToast]);
 
   const adjustVolume = useCallback(
     (delta: number) => {
@@ -604,6 +638,7 @@ export function RetroTvStudio() {
           : matchingIndices;
       const picked = candidates[Math.floor(Math.random() * candidates.length)];
 
+      blankForTransition();
       audio.playWarp();
       setCustomPlaylistId(null);
       setCustomVideoClip(null);
@@ -614,11 +649,12 @@ export function RetroTvStudio() {
       }
       flashToast(`Tuned to ${year}`);
     },
-    [filteredChannels, safeIndex, audio, poweredOn, flashToast]
+    [filteredChannels, safeIndex, blankForTransition, audio, poweredOn, flashToast]
   );
 
   const handleToggleCategory = useCallback(
     (cat: CategoryId) => {
+      blankForTransition();
       audio.playClick();
       setCustomPlaylistId(null);
       setCustomVideoClip(null);
@@ -631,16 +667,17 @@ export function RetroTvStudio() {
       setShuffleSeed(randomSeed());
       setChannelIndex(0);
     },
-    [audio]
+    [blankForTransition, audio]
   );
 
   const handleSelectAllCategories = useCallback(() => {
+    blankForTransition();
     audio.playClick();
     setSelectedCategories(new Set(ALL_CATEGORY_IDS));
     setShuffleSeed(randomSeed());
     setChannelIndex(0);
     flashToast("All 12 categories enabled");
-  }, [audio, flashToast]);
+  }, [blankForTransition, audio, flashToast]);
 
   const handleClearAllCategories = useCallback(() => {
     audio.playClick();

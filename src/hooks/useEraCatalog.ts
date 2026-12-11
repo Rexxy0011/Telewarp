@@ -12,7 +12,7 @@ interface EraJsonPayload {
   clips?: ChannelClip[];
 }
 
-// Module-level cache & in-flight deduplication (100% React 19 Strict Mode safe)
+// Module-level cache & in-flight deduplication (React 19 Strict Mode safe)
 const resolvedEraCache = new Map<EraId, ChannelClip[]>();
 const inFlightEraPromises = new Map<EraId, Promise<ChannelClip[] | null>>();
 
@@ -42,9 +42,9 @@ function fetchEraClips(eraId: EraId): Promise<ChannelClip[] | null> {
 }
 
 /**
- * Lazily loads static per-decade JSON files from /data/{era}.json
- * while immediately serving starter seeds for zero-latency first render.
- * Scales to thousands of channels per era at $0 runtime API cost.
+ * Loads static per-decade JSON files from /data/{era}.json and quietly prefetches
+ * the remaining eras after initial load so switching decades never double-tunes
+ * or flashes a starter clip before the full catalog arrives.
  */
 export function useEraCatalog(era: EraId, allErasMode: boolean) {
   const [byEra, setByEra] = useState<Partial<Record<EraId, ChannelClip[]>>>(() => ({
@@ -68,8 +68,24 @@ export function useEraCatalog(era: EraId, allErasMode: boolean) {
       });
     }
 
+    // Quietly prefetch the other eras after a short idle delay so era switches are 100% instant
+    const prefetchTimer = window.setTimeout(() => {
+      if (!active) return;
+      for (const otherEra of ERA_ORDER) {
+        if (resolvedEraCache.has(otherEra)) continue;
+        fetchEraClips(otherEra).then((loaded) => {
+          if (!active || !loaded) return;
+          setByEra((prev) => {
+            if (prev[otherEra] === loaded) return prev;
+            return { ...prev, [otherEra]: loaded };
+          });
+        });
+      }
+    }, 800);
+
     return () => {
       active = false;
+      window.clearTimeout(prefetchTimer);
     };
   }, [era, allErasMode]);
 
