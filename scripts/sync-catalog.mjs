@@ -234,6 +234,35 @@ function parseDurationText(text) {
   return 0;
 }
 
+const OTHER_DECADE_PATTERNS = {
+  "90s": /\b(50s|60s|70s|80s|1950s|1960s|1970s|1980s|2000s|2010s|2020s)\b/i,
+  "2000s": /\b(50s|60s|70s|80s|90s|1950s|1960s|1970s|1980s|1990s|2010s|2020s)\b/i,
+  "2010s": /\b(50s|60s|70s|80s|90s|1950s|1960s|1970s|1980s|1990s|2000s|2020s)\b/i,
+  "2020s": /\b(50s|60s|70s|80s|90s|1950s|1960s|1970s|1980s|1990s|2000s|2010s)\b/i,
+};
+
+const OWN_DECADE_PATTERNS = {
+  "90s": /\b(90s|90's|1990s)\b/i,
+  "2000s": /\b(00s|2000s|2000's)\b/i,
+  "2010s": /\b(10s|2010s|2010's)\b/i,
+  "2020s": /\b(20s|2020s|2020's)\b/i,
+};
+
+/** Reject clips whose title explicitly belongs to another decade (e.g. 90s clip inside 2020s) */
+function isDecadePure(title, era) {
+  const validYears = ERA_YEARS[era];
+  const lo = validYears[0];
+  const hi = validYears[validYears.length - 1];
+  const yrs = (String(title || "").match(/\b(19[5-9]\d|20[0-2]\d)\b/g) || []).map(Number);
+  const hasOwnYear = yrs.some((y) => y >= lo && y <= hi);
+  const hasWrongYear = yrs.some((y) => y < lo || y > hi);
+  const hasOwnDec = OWN_DECADE_PATTERNS[era].test(title);
+  const hasWrongDec = OTHER_DECADE_PATTERNS[era].test(title);
+  if (hasWrongYear && !hasOwnYear) return false;
+  if (hasWrongDec && !hasOwnDec && !hasOwnYear) return false;
+  return true;
+}
+
 function inferYearForEra(title, era, queryText, seedIndex) {
   const validYears = ERA_YEARS[era];
   const minY = validYears[0];
@@ -574,7 +603,7 @@ async function syncAll() {
       : [];
 
     for (const clip of [...seeds.filter((s) => s.era === era), ...existingClips]) {
-      if (!seenIds.has(clip.videoId)) {
+      if (!seenIds.has(clip.videoId) && isDecadePure(clip.title, era)) {
         seenIds.add(clip.videoId);
         eraClips.push(clip);
         catCounts[clip.category] = (catCounts[clip.category] || 0) + 1;
@@ -586,6 +615,7 @@ async function syncAll() {
     const addHits = (category, hits, queryContext) => {
       for (const hit of hits) {
         if (seenIds.has(hit.videoId)) continue;
+        if (!isDecadePure(hit.title, era)) continue;
         seenIds.add(hit.videoId);
         seq += 1;
         catCounts[category] += 1;
