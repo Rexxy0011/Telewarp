@@ -1,73 +1,73 @@
 {
-  "updatedAt": "2026-12-11T08:08:45.197Z",
-  "totalClips": 49679,
+  "updatedAt": "2026-12-11T08:24:01.796Z",
+  "totalClips": 49341,
   "eras": {
     "90s": {
-      "count": 12355,
+      "count": 12258,
       "categoryCounts": {
-        "music": 1094,
-        "cartoons": 1021,
-        "trailers": 1022,
-        "scifi": 1021,
+        "music": 1079,
+        "cartoons": 1017,
+        "trailers": 1018,
+        "scifi": 1017,
         "comedy": 1005,
-        "shows": 1006,
-        "tech": 1027,
-        "sports": 1018,
-        "commercials": 1058,
-        "viral": 1050,
-        "gaming": 1018,
-        "news": 1015
+        "shows": 1016,
+        "tech": 1012,
+        "sports": 1009,
+        "commercials": 1047,
+        "viral": 1021,
+        "gaming": 1004,
+        "news": 1013
       }
     },
     "2000s": {
-      "count": 12394,
+      "count": 12303,
       "categoryCounts": {
-        "music": 1025,
-        "cartoons": 1014,
-        "commercials": 1068,
-        "trailers": 1032,
-        "scifi": 1015,
-        "comedy": 1028,
-        "shows": 1019,
-        "gaming": 1017,
-        "tech": 1081,
-        "news": 1008,
-        "sports": 1056,
-        "viral": 1031
+        "music": 1035,
+        "cartoons": 1025,
+        "commercials": 1017,
+        "trailers": 1042,
+        "scifi": 1000,
+        "comedy": 1001,
+        "shows": 1047,
+        "gaming": 1032,
+        "tech": 1012,
+        "news": 1051,
+        "sports": 1004,
+        "viral": 1037
       }
     },
     "2010s": {
-      "count": 12484,
+      "count": 12252,
       "categoryCounts": {
-        "commercials": 1064,
-        "scifi": 1041,
-        "cartoons": 1016,
-        "gaming": 1014,
-        "viral": 1002,
-        "shows": 1043,
-        "music": 1038,
-        "trailers": 1081,
-        "comedy": 1036,
-        "sports": 1054,
-        "tech": 1045,
-        "news": 1050
+        "commercials": 1004,
+        "scifi": 1002,
+        "cartoons": 1008,
+        "gaming": 1004,
+        "viral": 1000,
+        "shows": 1067,
+        "music": 1030,
+        "trailers": 1013,
+        "comedy": 1008,
+        "sports": 1074,
+        "tech": 1027,
+        "news": 1015
       }
     },
     "2020s": {
-      "count": 12446,
+      "count": 12528,
       "categoryCounts": {
-        "music": 1076,
-        "comedy": 1046,
-        "tech": 1029,
-        "scifi": 1070,
-        "cartoons": 1033,
-        "shows": 1025,
-        "viral": 1012,
-        "news": 1032,
-        "gaming": 1031,
-        "sports": 1091,
-        "trailers": 1001,
-        "commercials": 1000
+        "music": 1080,
+        "comedy": 1007,
+        "tech": 1082,
+        "scifi": 1010,
+        "cartoons": 1086,
+        "shows": 1004,
+        "viral": 1076,
+        "news": 1006,
+        "gaming": 1022,
+        "sports": 1056,
+        "trailers": 1035,
+        "commercials": 1064
       }
     }
   }
